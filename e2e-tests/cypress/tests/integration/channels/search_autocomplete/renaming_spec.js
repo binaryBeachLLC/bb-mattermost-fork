@@ -103,11 +103,14 @@ describe('Autocomplete without Elasticsearch - Renaming', () => {
                 cy.apiAddUserToTeam(testTeam.id, testUser.id).then(() => {
                     cy.visit(`/${testTeam.name}/channels/off-topic`);
 
-                    // # Hit escape to close and lingering modals
-                    cy.get('body').type('{esc}');
+                    // # Dismiss any suggestion list from the WYSIWYG editor
+                    cy.uiGetPostTextBox().type('{esc}').clear();
 
                     // # Verify user appears in search results pre-change
                     searchAndVerifyUser(user);
+
+                    // # Dismiss suggestion list before opening channel switcher
+                    cy.uiGetPostTextBox().type('{esc}').clear();
                 });
             });
 
@@ -120,8 +123,8 @@ describe('Autocomplete without Elasticsearch - Renaming', () => {
                 // # Channel should appear in search results pre-change
                 searchAndVerifyChannel(testChannel);
 
-                // # Hit escape to close the modal
-                cy.get('body').type('{esc}');
+                // # Dismiss the channel switcher modal
+                cy.uiGetPostTextBox().type('{esc}').clear();
             });
 
             // # Rename the team
@@ -129,12 +132,12 @@ describe('Autocomplete without Elasticsearch - Renaming', () => {
         });
 
         it('correctly searches for user', () => {
-            cy.get('body').type('{esc}');
+            cy.uiGetPostTextBox().type('{esc}').clear();
             searchAndVerifyUser(testUser);
         });
 
         it('correctly searches for channel', () => {
-            cy.get('body').type('{esc}');
+            cy.uiGetPostTextBox().type('{esc}').clear();
             searchAndVerifyChannel(testChannel);
         });
     });

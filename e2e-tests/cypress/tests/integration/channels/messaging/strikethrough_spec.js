@@ -53,8 +53,9 @@ describe('Messaging', () => {
         // * Channel autocomplete should close
         cy.get('#suggestionList').should('not.exist');
 
-        // # Remove the whitespace
-        cy.get('#edit_textbox').type('{end}{leftarrow}{leftarrow}{backspace}').wait(TIMEOUTS.HALF_SEC);
+        // # Remove the whitespace (TipTap's input rule consumes the ~~ markers,
+        // so the space is now the last character)
+        cy.get('#edit_textbox').type('{end}{backspace}').wait(TIMEOUTS.HALF_SEC);
 
         // * Channel autocomplete should still not exist
         cy.get('#suggestionList').should('not.exist');

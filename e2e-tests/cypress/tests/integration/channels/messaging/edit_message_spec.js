@@ -193,18 +193,21 @@ describe('Edit Message', () => {
         // # Hit the up arrow to open the "editor"
         cy.uiGetPostTextBox().type('{uparrow}');
 
-        // # In the modal type @
+        // # In the modal type @user
         cy.get('#edit_textbox').type(' @user');
 
-        // # Press the enter key
-        cy.get('#edit_textbox').wait(TIMEOUTS.HALF_SEC).focus().type('{enter}', {delay: 100});
+        // * Wait for autocomplete to appear
+        cy.get('#suggestionList').should('be.visible');
 
-        // * Check if the textbox contains expected text
+        // # Dismiss autocomplete so @user remains as plain text
+        cy.get('#edit_textbox').type('{esc}');
+
+        // * Check if the warning about @mention is visible
         cy.get('.post-body__info').should('be.visible');
         cy.get('.post-body__info').contains('span', "Editing this message with an '@mention' will not notify the recipient.");
 
-        // # Press the escape key
-        cy.get('#edit_textbox').wait(TIMEOUTS.HALF_SEC).focus().type('{enter}', {delay: 100});
+        // # Submit the edit
+        cy.get('#edit_textbox').wait(TIMEOUTS.HALF_SEC).type('{enter}', {delay: 100});
 
         // # Open the RHS
         cy.getLastPostId().then((postId) => {

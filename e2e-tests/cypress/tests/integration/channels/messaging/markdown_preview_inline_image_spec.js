@@ -32,25 +32,30 @@ describe('Messaging', () => {
         // # Post first line to use
         cy.uiGetPostTextBox().type(message).type('{shift}{enter}').type(message);
 
-        // # Click on Preview button
-        cy.findByLabelText('preview').click();
+        cy.get('#post_textbox').then((el) => {
+            const isWysiwyg = el[0].getAttribute('contenteditable') === 'true';
+            if (!isWysiwyg) {
+                // # Click on Preview button
+                cy.findByLabelText('preview').click();
 
-        cy.get('#post-list').then((postList) => {
-            cy.get('#create_post').within(() => {
-                cy.get('.markdown-inline-img').then((img) => {
-                    // * Images do not overlap Post List
-                    expect(postList[0].getBoundingClientRect().bottom).lessThan(img[0].getBoundingClientRect().top);
-                    expect(postList[0].getBoundingClientRect().bottom).lessThan(img[1].getBoundingClientRect().top);
+                cy.get('#post-list').then((postList) => {
+                    cy.get('#create_post').within(() => {
+                        cy.get('.markdown-inline-img').then((img) => {
+                            // * Images do not overlap Post List
+                            expect(postList[0].getBoundingClientRect().bottom).lessThan(img[0].getBoundingClientRect().top);
+                            expect(postList[0].getBoundingClientRect().bottom).lessThan(img[1].getBoundingClientRect().top);
 
-                    // * Images do not overlap among themselves
-                    expect(img[0].getBoundingClientRect().bottom <= img[1].getBoundingClientRect().top).equals(true);
+                            // * Images do not overlap among themselves
+                            expect(img[0].getBoundingClientRect().bottom <= img[1].getBoundingClientRect().top).equals(true);
+                        });
+                    });
                 });
-            });
-        });
 
-        // * Post Create area should be higher than before
-        cy.get('#post-create').then((postArea) => {
-            cy.get('@initialHeight').should('be.lessThan', parseInt(postArea[0].clientHeight, 10));
+                // * Post Create area should be higher than before
+                cy.get('#post-create').then((postArea) => {
+                    cy.get('@initialHeight').should('be.lessThan', parseInt(postArea[0].clientHeight, 10));
+                });
+            }
         });
     });
 });

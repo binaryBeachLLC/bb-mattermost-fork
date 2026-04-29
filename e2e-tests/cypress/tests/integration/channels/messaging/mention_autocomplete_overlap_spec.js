@@ -57,11 +57,14 @@ describe('Messaging', () => {
 
         // # Make a series of post so we are way past the first message in terms of scroll
         Cypress._.times(2, () => {
-            cy.uiGetReplyTextBox().
-                clear().
-                invoke('val', MESSAGES.HUGE).
-                wait(TIMEOUTS.ONE_SEC).
-                type(' {backspace}{enter}');
+            cy.uiGetReplyTextBox().clear().then((el) => {
+                el[0].focus();
+                const dt = new DataTransfer();
+                dt.setData('text/plain', MESSAGES.HUGE);
+                el[0].dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true}));
+            });
+            cy.wait(TIMEOUTS.ONE_SEC);
+            cy.uiGetReplyTextBox().type('{enter}');
         });
 
         // # Enter @ to allow opening of autocomplete box

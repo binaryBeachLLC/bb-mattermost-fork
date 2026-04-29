@@ -41,7 +41,8 @@ describe('Keyboard Shortcuts', () => {
                     // # Post each message as a reply
                     cy.findByTestId('reply_textbox').
                         type(messages[idx]).
-                        type('{enter}').
+                        type('{esc}{enter}').
+                        wait(500).
                         clear();
                 }
 

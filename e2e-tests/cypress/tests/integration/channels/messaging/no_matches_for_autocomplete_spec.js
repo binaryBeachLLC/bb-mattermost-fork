@@ -26,8 +26,8 @@ describe('No Matches for Autocomplete', () => {
         // * Verify suggestion list does not exist
         cy.get('#suggestionList').should('not.exist');
 
-        // # Hit enter to post non-existent user name
-        cy.uiGetPostTextBox().type('{enter}');
+        // # Dismiss any autocomplete state and hit enter to post non-existent user name
+        cy.uiGetPostTextBox().type('{esc}{enter}');
 
         // * Verify that the last message posted contains the user name and is not linked
         cy.getLastPost().within(() => {
@@ -41,7 +41,8 @@ describe('No Matches for Autocomplete', () => {
         const nonExistentChannel = 'nonExistentChannel';
         cy.uiGetPostTextBox().clear().clear().type(`~${nonExistentChannel}`);
 
-        // * Verify suggestion list does not exist
+        // # Dismiss autocomplete and verify it closes
+        cy.uiGetPostTextBox().type('{esc}');
         cy.get('#suggestionList').should('not.exist');
 
         // # Hit enter to post non-existent channel name

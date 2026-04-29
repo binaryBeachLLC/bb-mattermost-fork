@@ -14,10 +14,14 @@ import * as TIMEOUTS from '@/fixtures/timeouts';
 
 describe('Settings > Display > Theme > Custom Theme Colors', () => {
     before(() => {
-        // # Login as new user, visit off-topic and post a message
+        // # Login as new user, visit off-topic and post a code block via API
+        // (bypasses WYSIWYG editor which would submit on each Enter instead of inserting newlines)
         cy.apiInitSetup({loginAfter: true}).then(({offTopicUrl}) => {
             cy.visit(offTopicUrl);
-            cy.postMessage('```\ncode\n```');
+            cy.getCurrentChannelId().then((channelId) => {
+                cy.apiCreatePost(channelId, '```\ncode\n```', '');
+            });
+            cy.uiWaitUntilMessagePostedIncludes('code');
         });
     });
 

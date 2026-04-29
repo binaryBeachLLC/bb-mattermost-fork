@@ -42,8 +42,12 @@ describe('Integrations', () => {
     it('MM-T575 /invite-people', () => {
         loginAndVisitChannel(testUser, testChannelUrl);
 
-        // # Post `/invite email1 email2` where emails are of users not added to the team yet
-        cy.postMessage(`/invite_people ${usersToInvite.map((user) => user.email).join(' ')} `);
+        // # Type `/invite_people email1 email2`, dismiss suggestion list, and submit
+        cy.uiGetPostTextBox().clear().type(`/invite_people ${usersToInvite.map((user) => user.email).join(' ')} `, {delay: 0});
+        cy.wait(500);
+        cy.uiGetPostTextBox().type('{esc}');
+        cy.wait(500);
+        cy.uiGetPostTextBox().type('{enter}');
 
         // * User who added them sees system message "Email invite(s) sent"
         cy.uiWaitUntilMessagePostedIncludes('Email invite(s) sent');

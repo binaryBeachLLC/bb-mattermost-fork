@@ -22,10 +22,13 @@ describe('Messaging', () => {
     it('MM-T189 Markdown quotation paragraphs', () => {
         const messageParts = ['this is', 'really', 'three quote lines'];
 
-        // # Post message to use
-        cy.uiGetPostTextBox().clear().type('>' + messageParts[0]).type('{shift}{enter}{enter}');
-        cy.uiGetPostTextBox().type('>' + messageParts[1]).type('{shift}{enter}{enter}');
-        cy.uiGetPostTextBox().type('>' + messageParts[2]).type('{enter}');
+        // # Post message using TipTap's blockquote input rule ("> " triggers it)
+        cy.uiGetPostTextBox().clear().type('> ' + messageParts[0]);
+        cy.uiGetPostTextBox().type('{enter}' + messageParts[1]);
+        cy.uiGetPostTextBox().type('{enter}' + messageParts[2]);
+
+        // # Exit blockquote (enter on text → new empty para, enter on empty → exits), then submit
+        cy.uiGetPostTextBox().type('{enter}{enter}').type('{enter}');
 
         let firstPartLeft;
         cy.getLastPostId().then((postId) => {

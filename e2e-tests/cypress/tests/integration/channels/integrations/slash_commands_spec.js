@@ -223,8 +223,8 @@ describe('Integrations', () => {
             cy.findAllByText('collapse').first().should('exist').click();
         });
 
-        // # Hit enter to send the message
-        cy.uiGetReplyTextBox().type('{enter}');
+        // # Dismiss suggestion list and hit enter to send the message
+        cy.uiGetReplyTextBox().type('{esc}{enter}');
 
         cy.get('@postID').then((postID) => {
             cy.get(`#rhsPost_${postID}`).should('be.visible').within(() => {

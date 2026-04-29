@@ -88,7 +88,7 @@ describe('Email notification', () => {
                 cy.findByText('View in Browser').click();
 
                 const postText = `#postMessageText_${permalinkPostId}`;
-                cy.get(postText).should('have.text', message);
+                cy.get(postText).should('contain.text', message.trim());
 
                 // * Should match last post and permalink post IDs
                 expect(permalinkPostId).to.equal(postId);

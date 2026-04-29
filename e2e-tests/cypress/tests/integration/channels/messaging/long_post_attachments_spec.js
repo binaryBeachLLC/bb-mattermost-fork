@@ -85,8 +85,19 @@ function postAttachments() {
 
     // # Copy and paste the text below into the message box and post
     cy.fixture('long_text_post.txt', 'utf-8').then((text) => {
-        cy.uiGetPostTextBox().then((textbox) => {
-            textbox.val(text);
-        }).type(' {backspace}{enter}');
+        cy.uiGetPostTextBox().then((el) => {
+            const isContentEditable = el[0].getAttribute('contenteditable') === 'true';
+            if (isContentEditable) {
+                el[0].focus();
+                const dt = new DataTransfer();
+                dt.setData('text/plain', text);
+                el[0].dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true}));
+            } else {
+                el.val(text);
+                cy.wrap(el).type(' {backspace}');
+            }
+        });
+        cy.wait(TIMEOUTS.HALF_SEC);
+        cy.uiGetPostTextBox().type('{enter}');
     });
 }

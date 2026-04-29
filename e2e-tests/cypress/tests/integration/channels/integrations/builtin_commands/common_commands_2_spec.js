@@ -143,8 +143,8 @@ describe('Integrations', () => {
             cy.findAllByText('[text]').first().should('exist');
         });
 
-        // # Append Hello to /rename and hit enter
-        cy.uiGetPostTextBox().type('Hello{enter}').wait(TIMEOUTS.HALF_SEC);
+        // # Append Hello to /rename, dismiss suggestion list, and hit enter
+        cy.uiGetPostTextBox().type('Hello{esc}{enter}').wait(TIMEOUTS.HALF_SEC);
         cy.uiGetPostTextBox().invoke('text').should('be.empty');
     });
 });

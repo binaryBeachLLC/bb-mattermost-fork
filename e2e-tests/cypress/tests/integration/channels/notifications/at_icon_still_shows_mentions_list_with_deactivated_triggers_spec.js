@@ -10,6 +10,8 @@
 // Stage: @prod
 // Group: @channels @notifications
 
+import * as TIMEOUTS from '@/fixtures/timeouts';
+
 describe('Notifications', () => {
     let testTeam;
     let otherUser;
@@ -46,7 +48,7 @@ describe('Notifications', () => {
         const text = `${otherUser.username} test message!`;
 
         // # Type @ in the input box
-        cy.focused().type('@');
+        cy.uiGetPostTextBox().type('@');
 
         // * Make sure that the suggestion list is visible and that otherUser's username is visible
         cy.get('#suggestionList').should('be.visible').within(() => {
@@ -54,7 +56,7 @@ describe('Notifications', () => {
         });
 
         // # Post the text that was declared earlier and logout from sysadmin account
-        cy.focused().type(`${text}{enter}{enter}`);
+        cy.uiGetPostTextBox().type(text).type('{enter}').wait(TIMEOUTS.HALF_SEC).type('{enter}');
         cy.apiLogout();
 
         // # Login as otherUser and visit the team

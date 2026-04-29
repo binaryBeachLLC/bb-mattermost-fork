@@ -62,17 +62,18 @@ describe('Permalink message edit', () => {
         const postCodeBlock = '```javascript\nvar foo = "bar"\nfunction doSomething()\nreturn 7;\n}\n```';
         const copiedCodeBlockText = 'var foo = "bar"\nfunction doSomething()\nreturn 7;\n}\n';
 
-        // # Post the code block
-        cy.postMessage(postCodeBlock);
-        cy.getLastPostId().as('postId1');
+        // # Post the code block via API to avoid TipTap interpreting ``` as a code block input rule
+        cy.getCurrentChannelId().then((channelId) => {
+            cy.apiCreatePost(channelId, postCodeBlock).then((response) => {
+                const postId = response.body.id;
 
-        // # Copy message by clicking 'Copy code Block' icon
-        cy.get('@postId1').then((postId) => {
-            cy.get(`#postMessageText_${postId}`).click();
-            cy.get('i.icon.icon-content-copy').invoke('show').click();
-            cy.get('@clipboard').its('contents').then((contents) => {
-                // * Verify clipboard content does not have extra quotes
-                expect(contents.trim()).to.equal(copiedCodeBlockText.trim());
+                // # Copy message by clicking 'Copy code Block' icon
+                cy.get(`#postMessageText_${postId}`).should('be.visible').click();
+                cy.get('i.icon.icon-content-copy').invoke('show').click();
+                cy.get('@clipboard').its('contents').then((contents) => {
+                    // * Verify clipboard content does not have extra quotes
+                    expect(contents.trim()).to.equal(copiedCodeBlockText.trim());
+                });
             });
         });
     });

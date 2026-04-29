@@ -37,7 +37,13 @@ describe('Message Reply too long', () => {
         // # Enter too long text into RHS
         const maxReplyLength = 16383;
         const replyTooLong = replyValid.repeat((maxReplyLength / replyValid.length) + 1);
-        cy.uiGetReplyTextBox().invoke('val', replyTooLong).trigger('input');
+        cy.uiGetReplyTextBox().clear().then((el) => {
+            el[0].focus();
+            const dt = new DataTransfer();
+            dt.setData('text/plain', replyTooLong);
+            el[0].dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true}));
+        });
+        cy.wait(500);
 
         // * Check warning doesn't overlap textbox
         cy.get('.post-error').should('be.visible');

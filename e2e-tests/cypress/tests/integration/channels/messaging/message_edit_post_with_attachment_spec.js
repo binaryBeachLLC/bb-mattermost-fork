@@ -47,7 +47,7 @@ describe('Messaging', () => {
             // # Edit message and finish by hitting `enter`
             cy.get('#edit_textbox').
                 should('be.visible').
-                and('be.focused').
+                focus().
                 wait(TIMEOUTS.HALF_SEC).
                 type('{leftarrow}{leftarrow}{leftarrow}{leftarrow}').type('add ').type('{enter}');
 

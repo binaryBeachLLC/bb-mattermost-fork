@@ -167,8 +167,12 @@ describe('Message', () => {
         // # Add some text to RHS text box
         cy.uiGetReplyTextBox().type(MESSAGES.TINY);
 
-        // # Click on Preview
-        cy.get('#PreviewInputTextButton').click();
+        // # Click on Preview (only in non-WYSIWYG mode; the button doesn't exist in WYSIWYG)
+        cy.get('#post_textbox').then((el) => {
+            if (el[0].getAttribute('contenteditable') !== 'true') {
+                cy.get('#PreviewInputTextButton').click();
+            }
+        });
 
         // # Click on Reply
         cy.uiReply();

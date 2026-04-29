@@ -86,7 +86,7 @@ describe('Integrations', () => {
         const message = getRandomId();
 
         // # Type "/echo message 3"
-        cy.uiGetPostTextBox().clear().type(`/echo ${message} 3{enter}`);
+        cy.uiGetPostTextBox().clear().type(`/echo ${message} 3{esc}{enter}`);
 
         // * Verify that post is not shown after pressing enter
         cy.getLastPost().within(() => {

@@ -58,7 +58,7 @@ describe('Autocomplete with Elasticsearch - Renaming Team', () => {
     });
 
     it('MM-T2514_2 Renaming a Team does not affect channel autocomplete suggestions', () => {
-        cy.get('body').type('{esc}');
+        cy.uiGetPostTextBox().type('{esc}').clear();
         searchAndVerifyChannel(testChannel);
     });
 });

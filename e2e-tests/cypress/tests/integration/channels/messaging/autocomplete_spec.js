@@ -93,7 +93,9 @@ describe('autocomplete', () => {
         });
 
         // # Post user mention
-        cy.uiGetPostTextBox().type('{enter}{enter}');
+        cy.uiGetPostTextBox().type('{enter}');
+        cy.wait(TIMEOUTS.HALF_SEC);
+        cy.uiGetPostTextBox().type('{enter}');
         cy.uiWaitUntilMessagePostedIncludes(testUser.username);
 
         // # Check that the user name has been posted
@@ -115,7 +117,9 @@ describe('autocomplete', () => {
         });
 
         // # Post user mention
-        cy.uiGetPostTextBox().type('{enter}{enter}');
+        cy.uiGetPostTextBox().type('{enter}');
+        cy.wait(TIMEOUTS.HALF_SEC);
+        cy.uiGetPostTextBox().type('{enter}');
         cy.uiWaitUntilMessagePostedIncludes(testUser.username);
 
         // # Check that the user name has been posted
@@ -149,7 +153,9 @@ describe('autocomplete', () => {
         cy.uiGetPostTextBox().type(notInChannelUser.username);
 
         // # Post user mention
-        cy.uiGetPostTextBox().type('{enter}{enter}');
+        cy.uiGetPostTextBox().type('{enter}');
+        cy.wait(TIMEOUTS.HALF_SEC);
+        cy.uiGetPostTextBox().type('{enter}');
         cy.uiWaitUntilMessagePostedIncludes('They will have access to all message history.');
         cy.getLastPostId().then((postId) => {
             // * Verify that the correct system message is displayed or not
@@ -187,7 +193,9 @@ describe('autocomplete', () => {
                 cy.uiGetPostTextBox().type(tempUser.username);
 
                 // # Post user name mention
-                cy.uiGetPostTextBox().type('{enter}{enter}');
+                cy.uiGetPostTextBox().type('{enter}');
+                cy.wait(TIMEOUTS.HALF_SEC);
+                cy.uiGetPostTextBox().type('{enter}');
                 cy.uiWaitUntilMessagePostedIncludes('They will have access to all message history.');
 
                 // * Verify that the correct system message is displayed
@@ -248,7 +256,9 @@ describe('autocomplete', () => {
             cy.uiGetPostTextBox().type(notInChannelUser.username);
 
             // # Post user name mention
-            cy.uiGetPostTextBox().type('{enter}{enter}');
+            cy.uiGetPostTextBox().type('{enter}');
+            cy.wait(TIMEOUTS.HALF_SEC);
+            cy.uiGetPostTextBox().type('{enter}');
             cy.uiWaitUntilMessagePostedIncludes(notInChannelUser.username);
 
             // # Check that the user name has been posted
@@ -276,7 +286,9 @@ describe('autocomplete', () => {
 
             // # Type user name
             cy.uiGetPostTextBox().type(notInChannelUser.username);
-            cy.uiGetPostTextBox().type('{enter}{enter}');
+            cy.uiGetPostTextBox().type('{enter}');
+            cy.wait(TIMEOUTS.HALF_SEC);
+            cy.uiGetPostTextBox().type('{enter}');
             cy.uiWaitUntilMessagePostedIncludes(notInChannelUser.username);
 
             cy.getLastPostId().then((postId) => {
@@ -296,7 +308,9 @@ describe('autocomplete', () => {
         cy.visit(`/${testTeam.name}/channels/town-square`);
 
         // # Type input suffixed with '.'
-        cy.uiGetPostTextBox().clear().type(`@${sysadmin.username}.`).type('{enter}{enter}');
+        cy.uiGetPostTextBox().clear().type(`@${sysadmin.username}.`).type('{enter}');
+        cy.wait(TIMEOUTS.HALF_SEC);
+        cy.uiGetPostTextBox().type('{enter}');
         cy.uiWaitUntilMessagePostedIncludes(sysadmin.username);
 
         cy.getLastPostId().then((postId) => {
@@ -310,7 +324,9 @@ describe('autocomplete', () => {
         });
 
         // # Type input suffixed with '_'
-        cy.uiGetPostTextBox().clear().type(`@${sysadmin.username}_`).type('{enter}{enter}');
+        cy.uiGetPostTextBox().clear().type(`@${sysadmin.username}_`).type('{enter}');
+        cy.wait(TIMEOUTS.HALF_SEC);
+        cy.uiGetPostTextBox().type('{enter}');
         cy.uiWaitUntilMessagePostedIncludes(sysadmin.username);
 
         cy.getLastPostId().then((postId) => {

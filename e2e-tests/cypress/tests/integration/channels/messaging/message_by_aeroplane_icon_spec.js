@@ -23,7 +23,7 @@ describe('Messaging', () => {
 
     it('MM-T73 Mobile view: Clicking on airplane icon does not open file attachment modal but sends the message', () => {
         // # type some characters in the message box
-        const message = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. ';
+        const message = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.';
         cy.uiGetPostTextBox().clear().type(message);
 
         // # click send

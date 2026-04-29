@@ -56,6 +56,9 @@ describe('Autocomplete with Elasticsearch - Renaming', () => {
     });
 
     it('MM-T2513 Change is reflected in the search when renaming a channel', () => {
+        // # Dismiss any suggestion list left from previous test
+        cy.uiGetPostTextBox().type('{esc}').clear();
+
         // # Verify channel appears in search results before change
         searchAndVerifyChannel(testChannel);
 

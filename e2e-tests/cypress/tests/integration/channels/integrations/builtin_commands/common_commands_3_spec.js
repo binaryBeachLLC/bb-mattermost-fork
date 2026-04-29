@@ -24,7 +24,7 @@ describe('Integrations', () => {
     // and kept redirecting into the landing page even if the corresponding localstorage is already set.
     it('MM-T686 /logout', () => {
         // # Type "/logout"
-        cy.uiGetPostTextBox().should('be.visible').clear().type('/logout {enter}').wait(TIMEOUTS.HALF_SEC);
+        cy.uiGetPostTextBox().should('be.visible').clear().type('/logout {esc}{enter}').wait(TIMEOUTS.HALF_SEC);
 
         // * Ensure that the user was redirected to the login page
         cy.url().should('include', '/login');

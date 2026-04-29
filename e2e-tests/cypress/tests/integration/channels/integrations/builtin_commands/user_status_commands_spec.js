@@ -57,8 +57,8 @@ describe('Integrations', () => {
                 cy.contains(new RegExp(testCase.command), {container}).click({force: true});
             });
 
-            // # Hit enter and verify user status
-            cy.uiGetPostTextBox().type(' {enter}');
+            // # Dismiss suggestion list, hit enter and verify user status
+            cy.uiGetPostTextBox().type(' {esc}{enter}');
             verifyUserStatus(testCase, false);
         });
     });

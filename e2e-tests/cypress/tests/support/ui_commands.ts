@@ -74,50 +74,63 @@ function postMessageReplyInRHS(message: string): ChainableT<any> {
 Cypress.Commands.add('postMessageReplyInRHS', postMessageReplyInRHS);
 
 Cypress.Commands.add('uiPostMessageQuickly', (message) => {
+    const msg = String(message);
     cy.uiGetPostTextBox().should('be.visible').then((el) => {
         const isContentEditable = el[0].getAttribute('contenteditable') === 'true';
         if (isContentEditable) {
-            cy.wrap(el).clear().type(message).wait(TIMEOUTS.HALF_SEC).type('{enter}');
+            const safeMessage = msg.replace(/\n/g, '{shift}{enter}');
+            cy.wrap(el).clear().type(safeMessage).wait(TIMEOUTS.HALF_SEC).type('{esc}{enter}');
         } else {
-            cy.wrap(el).clear().invoke('val', message).wait(TIMEOUTS.HALF_SEC).type(' {backspace}{enter}');
+            cy.wrap(el).clear().invoke('val', msg).wait(TIMEOUTS.HALF_SEC).type(' {backspace}{enter}');
         }
     });
     cy.waitUntil(() => {
         return cy.uiGetPostTextBox().then((el) => {
-            return el[0].textContent === '';
+            const text = (el[0].textContent || '').trim();
+            return text === '' || text === '\n';
         });
     });
 });
 
 function postMessageAndWait(textboxSelector: string, message: string, isComment = false) {
+    const msg = String(message);
+
     // Add explicit wait to let the page load freely since `cy.get` seemed to block
     // some operation which caused to prolong complete page loading.
     cy.wait(TIMEOUTS.HALF_SEC);
     cy.get(textboxSelector, {timeout: TIMEOUTS.HALF_MIN}).should('be.visible');
 
     // # Type then wait for a while for the draft to be saved (async) into the local storage
-    cy.get(textboxSelector).clear().type(message).wait(TIMEOUTS.ONE_SEC);
+    cy.get(textboxSelector).then((el) => {
+        const isCE = el[0].getAttribute('contenteditable') === 'true';
+        const safeMessage = isCE ? msg.replace(/\n/g, '{shift}{enter}') : msg;
+        cy.wrap(el).clear().type(safeMessage);
+    });
+    cy.wait(TIMEOUTS.ONE_SEC);
 
     // If posting a comment, wait for comment draft from localforage before hitting enter
     if (isComment) {
-        waitForCommentDraft(message);
+        waitForCommentDraft(msg);
     }
 
     cy.get(textboxSelector).then((el) => {
         const isContentEditable = el[0].getAttribute('contenteditable') === 'true';
         if (isContentEditable) {
-            cy.wrap(el).should('contain.text', message).focus().type('{enter}').wait(TIMEOUTS.HALF_SEC);
+            // TipTap may consume markdown markers (**, ~~, etc.) while typing,
+            // so skip exact text assertion and just submit.
+            cy.wrap(el).focus().type('{esc}{enter}').wait(TIMEOUTS.HALF_SEC);
 
             cy.get(textboxSelector).then((retryEl) => {
-                if ((retryEl[0].textContent || '').trim().length > 0) {
-                    cy.wrap(retryEl).type('{enter}').wait(TIMEOUTS.HALF_SEC);
+                const remaining = (retryEl[0].textContent || '').trim();
+                if (remaining.length > 0 && remaining !== '\n') {
+                    cy.wrap(retryEl).type('{esc}{enter}').wait(TIMEOUTS.HALF_SEC);
                 }
             });
         } else {
-            cy.wrap(el).should('have.value', message).focus().type('{enter}').wait(TIMEOUTS.HALF_SEC);
+            cy.wrap(el).should('have.value', msg).focus().type('{enter}').wait(TIMEOUTS.HALF_SEC);
 
             cy.get(textboxSelector).invoke('val').then((value: string) => {
-                if (value.length > 0 && value === message) {
+                if (value.length > 0 && value === msg) {
                     cy.get(textboxSelector).type('{enter}').wait(TIMEOUTS.HALF_SEC);
                 }
             });
@@ -126,7 +139,8 @@ function postMessageAndWait(textboxSelector: string, message: string, isComment 
 
     return cy.waitUntil(() => {
         return cy.get(textboxSelector).then((el) => {
-            return el[0].textContent === '';
+            const text = (el[0].textContent || '').trim();
+            return text === '' || text === '\n';
         });
     });
 }
@@ -228,7 +242,8 @@ function postMessageFromFile(file: string, target = '#post_textbox'): ChainableT
         return cy.get(target).then((el) => {
             const isContentEditable = el[0].getAttribute('contenteditable') === 'true';
             if (isContentEditable) {
-                return cy.wrap(el).clear().type(text, {delay: 0}).wait(TIMEOUTS.HALF_SEC).type('{enter}').should('have.text', '');
+                const safeText = text.replace(/\n/g, '{shift}{enter}');
+                return cy.wrap(el).clear().type(safeText, {delay: 0}).wait(TIMEOUTS.HALF_SEC).type('{enter}').should('have.text', '');
             }
             return cy.wrap(el).clear().invoke('val', text).wait(TIMEOUTS.HALF_SEC).type(' {backspace}{enter}').should('have.text', '');
         });

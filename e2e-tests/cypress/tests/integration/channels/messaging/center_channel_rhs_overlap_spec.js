@@ -150,7 +150,7 @@ describe('Messaging', () => {
             cy.get('#edit_textbox').should('be.visible');
 
             // * Update the post message and type ENTER
-            cy.get('#edit_textbox').invoke('val', '').type(messageWithCodeblock1).type('{enter}').wait(TIMEOUTS.HALF_SEC);
+            cy.get('#edit_textbox').clear().type(messageWithCodeblock1, {delay: 0}).type('{enter}').wait(TIMEOUTS.HALF_SEC);
 
             // * Edit Post Input is still visible after typing ENTER
             cy.get('#edit_textbox').should('be.visible');
@@ -183,7 +183,7 @@ describe('Messaging', () => {
             cy.get('#edit_textbox').should('be.visible');
 
             // * Update the post message and type ENTER
-            cy.get('#edit_textbox').invoke('val', '').type(messageWithCodeblockIncomplete2).type('{enter}').wait(TIMEOUTS.HALF_SEC);
+            cy.get('#edit_textbox').clear().type(messageWithCodeblockIncomplete2, {delay: 0}).type('{enter}').wait(TIMEOUTS.HALF_SEC);
 
             // * Edit Post Input is still visible after typing ENTER
             cy.get('#edit_textbox').should('be.visible');
@@ -219,14 +219,14 @@ describe('Messaging', () => {
             cy.get('#edit_textbox').should('be.visible');
 
             // * Update the post message and type ENTER
-            cy.get('#edit_textbox').invoke('val', '').type(`${messageWithCodeblockIncomplete3}{leftArrow}{leftArrow}{leftArrow}{enter}`).wait(TIMEOUTS.HALF_SEC);
+            cy.get('#edit_textbox').clear().type(`${messageWithCodeblockIncomplete3}{leftArrow}{leftArrow}{leftArrow}{enter}`, {delay: 0}).wait(TIMEOUTS.HALF_SEC);
 
             // * Edit Post Input is still visible after typing ENTER
             cy.get('#edit_textbox').should('be.visible');
 
             // [16] Press CTRL+ENTER
             // * Post message again (previous one is broken)
-            cy.get('#edit_textbox').invoke('val', '').type(`${messageWithCodeblockIncomplete3}{leftArrow}{leftArrow}{leftArrow}`);
+            cy.get('#edit_textbox').clear().type(`${messageWithCodeblockIncomplete3}{leftArrow}{leftArrow}{leftArrow}`, {delay: 0});
             cy.typeCmdOrCtrlForEdit().type('{enter}');
         });
 
@@ -300,7 +300,7 @@ describe('Messaging', () => {
             cy.get('#edit_textbox').should('be.visible');
 
             // * Update the post message and type ENTER
-            cy.get('#edit_textbox').invoke('val', '').type(messageWithCodeblockIncomplete2).type('{enter}').wait(TIMEOUTS.HALF_SEC);
+            cy.get('#edit_textbox').clear().type(messageWithCodeblockIncomplete2, {delay: 0}).type('{enter}').wait(TIMEOUTS.HALF_SEC);
 
             // * Edit Post Input is still visible after typing ENTER
             cy.get('#edit_textbox').should('be.visible');
@@ -341,7 +341,7 @@ describe('Messaging', () => {
             cy.get('#edit_textbox').should('be.visible');
 
             // * Update the post message and type ENTER
-            cy.get('#edit_textbox').invoke('val', '').type(`${messageWithCodeblockIncomplete3}{leftArrow}{leftArrow}{leftArrow}`).wait(TIMEOUTS.HALF_SEC);
+            cy.get('#edit_textbox').clear().type(`${messageWithCodeblockIncomplete3}{leftArrow}{leftArrow}{leftArrow}`, {delay: 0}).wait(TIMEOUTS.HALF_SEC);
             cy.get('#edit_textbox').type('{enter}');
 
             // * Edit Post Input is still visible after typing ENTER
@@ -349,7 +349,7 @@ describe('Messaging', () => {
 
             // [28] Press CTRL+ENTER
             // * Post message again (previous one is broken)
-            cy.get('#edit_textbox').invoke('val', '').type(`${messageWithCodeblockIncomplete3}{leftArrow}{leftArrow}{leftArrow}`).wait(TIMEOUTS.HALF_SEC);
+            cy.get('#edit_textbox').clear().type(`${messageWithCodeblockIncomplete3}{leftArrow}{leftArrow}{leftArrow}`, {delay: 0}).wait(TIMEOUTS.HALF_SEC);
             cy.typeCmdOrCtrlForEdit().type('{enter}').wait(TIMEOUTS.HALF_SEC);
         });
 
@@ -543,7 +543,7 @@ describe('Messaging', () => {
             cy.get('#edit_textbox').should('be.visible');
 
             // * Update the message
-            cy.get('#edit_textbox', {timeout: TIMEOUTS.HALF_SEC}).invoke('val', '').type(numberedListTextPart1Prefix + numberedListTextPart1).type('{shift}{enter}').type(numberedListTextPart2Prefix + numberedListTextPart2).wait(TIMEOUTS.HALF_SEC);
+            cy.get('#edit_textbox', {timeout: TIMEOUTS.HALF_SEC}).clear().type(numberedListTextPart1Prefix + numberedListTextPart1, {delay: 0}).type('{shift}{enter}').type(numberedListTextPart2Prefix + numberedListTextPart2).wait(TIMEOUTS.HALF_SEC);
 
             // * Close the modal
             cy.get('#edit_textbox', {timeout: TIMEOUTS.FIVE_SEC}).type('{enter}');
@@ -603,7 +603,7 @@ describe('Messaging', () => {
             cy.get('#edit_textbox').should('be.visible');
 
             // * Update the post message
-            cy.get('#edit_textbox', {timeout: TIMEOUTS.FIVE_SEC}).invoke('val', '').type(message2).wait(TIMEOUTS.HALF_SEC);
+            cy.get('#edit_textbox', {timeout: TIMEOUTS.FIVE_SEC}).clear().type(message2, {delay: 0}).wait(TIMEOUTS.HALF_SEC);
 
             // * Close the modal
             cy.get('#edit_textbox', {timeout: TIMEOUTS.FIVE_SEC}).type('{enter}');
@@ -678,7 +678,7 @@ describe('Messaging', () => {
             cy.get('#edit_textbox').should('be.visible');
 
             // * Update the post message and type ENTER
-            cy.get('#edit_textbox', {timeout: TIMEOUTS.FIVE_SEC}).invoke('val', '').type(message2).wait(TIMEOUTS.HALF_SEC).type('{enter}').wait(TIMEOUTS.HALF_SEC);
+            cy.get('#edit_textbox', {timeout: TIMEOUTS.FIVE_SEC}).clear().type(message2, {delay: 0}).wait(TIMEOUTS.HALF_SEC).type('{enter}').wait(TIMEOUTS.HALF_SEC);
 
             // * Post appears in RHS search results, displays Pinned badge
             cy.get(`#searchResult_${postId}`).findByText('Edited').should('exist');
@@ -694,12 +694,15 @@ describe('Messaging', () => {
     });
 
     it('MM-T2152 Edit long message - edit box expands to larger size', () => {
-        // # Post message
-        cy.uiGetPostTextBox().
-            clear().
-            invoke('val', MESSAGES.HUGE).
-            wait(TIMEOUTS.HALF_SEC).
-            type(' {backspace}{enter}');
+        // # Post message (use clipboard paste for large text to avoid slow keystroke-by-keystroke typing in contenteditable)
+        cy.uiGetPostTextBox().clear().then((el) => {
+            el[0].focus();
+            const dt = new DataTransfer();
+            dt.setData('text/plain', MESSAGES.HUGE);
+            el[0].dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true}));
+        });
+        cy.wait(TIMEOUTS.HALF_SEC);
+        cy.uiGetPostTextBox().type('{enter}');
 
         // # Edit post by opening modal
         cy.getLastPostId().then((postId) => {

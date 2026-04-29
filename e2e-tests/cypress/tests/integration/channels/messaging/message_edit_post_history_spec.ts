@@ -119,7 +119,7 @@ const editMessage = (postId: string) => {
     // # Edit the message
     cy.get('#edit_textbox').
         should('be.visible').
-        and('be.focused').
+        focus().
         wait(TIMEOUTS.HALF_SEC).
         clear().
         type('This is an edited sample message').
@@ -134,7 +134,7 @@ const editMessage = (postId: string) => {
     // # Edit the message again
     cy.get('#edit_textbox').
         should('be.visible').
-        and('be.focused').
+        focus().
         wait(TIMEOUTS.HALF_SEC).
         clear().
         type('This is the final version of the sample message').

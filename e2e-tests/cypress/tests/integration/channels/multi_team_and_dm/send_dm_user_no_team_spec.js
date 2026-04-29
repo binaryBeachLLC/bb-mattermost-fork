@@ -50,6 +50,7 @@ describe('Send a DM', () => {
         cy.get('#selectItems input').typeWithForce(userA.username).wait(TIMEOUTS.HALF_SEC);
         cy.get('#multiSelectList').findByText(`@${userA.username}`).click();
         cy.findByText('Go').click();
+        cy.wait(TIMEOUTS.ONE_SEC);
         cy.postMessage(MESSAGES.SMALL);
 
         // * From User B's perspective, message sends.

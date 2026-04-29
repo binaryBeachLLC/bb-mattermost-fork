@@ -113,7 +113,22 @@ function writeLinesToPostTextBox(lines) {
 }
 
 function verifyPostTextbox(heightSelector, text) {
-    cy.uiGetPostTextBox().and('have.text', text).invoke('height').then((currentHeight) => {
+    cy.uiGetPostTextBox().then((el) => {
+        const isContentEditable = el[0].getAttribute('contenteditable') === 'true';
+        if (isContentEditable) {
+            if (text) {
+                const lines = text.split('\n');
+                lines.forEach((line) => {
+                    cy.wrap(el).should('contain.text', line);
+                });
+            } else {
+                cy.wrap(el).should('have.text', '');
+            }
+        } else {
+            cy.wrap(el).should('have.text', text);
+        }
+    });
+    cy.uiGetPostTextBox().invoke('height').then((currentHeight) => {
         cy.get(heightSelector).should('be.gte', currentHeight);
     });
 }

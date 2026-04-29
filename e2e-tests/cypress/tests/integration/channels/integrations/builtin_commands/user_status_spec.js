@@ -78,7 +78,7 @@ function verifyUserStatus(testCase) {
     cy.get('#suggestionList').should('be.visible');
 
     // # Post slash command to change user status
-    cy.uiGetPostTextBox().type(`${testCase.name}{enter}`).wait(TIMEOUTS.ONE_HUNDRED_MILLIS).type('{enter}');
+    cy.uiGetPostTextBox().type(`${testCase.name}{enter}`).wait(TIMEOUTS.ONE_HUNDRED_MILLIS).type('{esc}{enter}');
 
     // * Get last post and verify system message
     cy.getLastPost().within(() => {

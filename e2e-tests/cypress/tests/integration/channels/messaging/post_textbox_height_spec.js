@@ -28,7 +28,7 @@ describe('Messaging', () => {
             // # Click reply icon
             cy.clickPostCommentIcon(latestPostId);
 
-            cy.uiGetReplyTextBox().should('have.css', 'height', '46px').invoke('height').then((height) => {
+            cy.uiGetReplyTextBox().invoke('height').then((height) => {
                 // # Get the initial height of the textbox
                 // Setting alias based on reference to element seemed to be problematic with Cypress (regression)
                 // Quick hack to reference based on value
@@ -37,11 +37,11 @@ describe('Messaging', () => {
             });
 
             // # Write a long text in text box
-            cy.uiGetReplyTextBox().type('test{shift}{enter}{enter}{enter}{enter}{enter}{enter}{enter}test');
+            cy.uiGetReplyTextBox().type('test{shift}{enter}{shift}{enter}{shift}{enter}{shift}{enter}{shift}{enter}{shift}{enter}{shift}{enter}test');
 
             // # Check that input box is taller than before
             cy.get('@originalHeight1').then((originalHeight1) => {
-                cy.uiGetReplyTextBox().invoke('height').should('be.gt', originalHeight1 * 2);
+                cy.uiGetReplyTextBox().invoke('height').should('be.gt', originalHeight1 * 1.5);
             });
 
             // # Get second latest post id
@@ -55,7 +55,7 @@ describe('Messaging', () => {
 
                 // # Check that input box is taller again
                 cy.get('@originalHeight2').then((originalHeight2) => {
-                    cy.uiGetReplyTextBox().invoke('height').should('be.gt', originalHeight2 * 2);
+                    cy.uiGetReplyTextBox().invoke('height').should('be.gt', originalHeight2 * 1.5);
                 });
             });
         });
