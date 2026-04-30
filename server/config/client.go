@@ -363,6 +363,15 @@ func GenerateLimitedClientConfig(c *model.Config, telemetryID string, license *m
 	props["OpenIdButtonText"] = ""
 	props["OpenIdButtonColor"] = ""
 	props["CWSURL"] = ""
+	// binarybeachio: GitLab OAuth is licensed-free per Mattermost's TE docs, but
+	// upstream gates these client-config keys inside the OpenId license block
+	// below — so without an Enterprise license the webapp never sees them and
+	// the "Sign in with GitLab" button never renders. Set unconditionally.
+	// (The duplicated assignment inside the licensed OpenId block is now a
+	// no-op re-set of the same values; left untouched to minimize merge risk.)
+	props["EnableSignUpWithGitLab"] = strconv.FormatBool(*c.GitLabSettings.Enable)
+	props["GitLabButtonColor"] = *c.GitLabSettings.ButtonColor
+	props["GitLabButtonText"] = *c.GitLabSettings.ButtonText
 	props["EnableCustomBrand"] = strconv.FormatBool(*c.TeamSettings.EnableCustomBrand)
 	props["CustomBrandText"] = *c.TeamSettings.CustomBrandText
 	props["CustomDescriptionText"] = *c.TeamSettings.CustomDescriptionText

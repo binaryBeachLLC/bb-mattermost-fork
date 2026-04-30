@@ -84,32 +84,28 @@ export default function AboutBuildModal(props: Props) {
         );
     }
 
-    let title = (
-        <FormattedMessage
-            id='about.teamEditiont0'
-            defaultMessage='Team Edition'
-        />
-    );
+    // binarybeachio: hide upstream's "Team Edition" badge — this is a customized
+    // fork and the user never picks an edition. Subtitle/learn-more rebranded to
+    // surface our credit + source link instead of joining the upstream community.
+    let title = <></>;
 
     let subTitle = (
         <FormattedMessage
             id='about.teamEditionSt'
-            defaultMessage='All your team communication in one place, instantly searchable and accessible anywhere.'
+            defaultMessage='Team chat for binarybeach.io.'
         />
     );
 
     let learnMore = (
         <div>
-            <FormattedMessage
-                id='about.teamEditionLearn'
-                defaultMessage='Join the Mattermost community at '
-            />
+            {'A customized fork of '}
             <ExternalLink
                 location='about_build_modal'
-                href='https://mattermost.com/community/'
+                href='https://mattermost.com/'
             >
-                {'mattermost.com/community/'}
+                {'Mattermost'}
             </ExternalLink>
+            {' by Binary Beach LLC.'}
         </div>
     );
 
@@ -332,7 +328,8 @@ export default function AboutBuildModal(props: Props) {
                     <div>
                         <h3 className='about-modal__title'>
                             <strong>
-                                {'Mattermost'} {title}
+                                {/* binarybeachio: was hardcoded 'Mattermost'; use the configured SiteName */}
+                                {config.SiteName || 'Mattermost'} {title}
                             </strong>
                         </h3>
                         <p className='about-modal__subtitle pb-2'>
@@ -386,6 +383,27 @@ export default function AboutBuildModal(props: Props) {
                             {privacyPolicy}
                         </div>
                     </div>
+                </div>
+                {/* binarybeachio: AGPL §13 prominent notice + product credit. */}
+                <div className='about-modal__notice form-group pt-3'>
+                    <p style={{marginBottom: '0.5em'}}>
+                        {'Powered by '}
+                        <ExternalLink
+                            location='about_build_modal'
+                            href='https://mattermost.com'
+                        >
+                            {'Mattermost'}
+                        </ExternalLink>
+                        {'. '}
+                        {'This is a customized fork — source code at '}
+                        <ExternalLink
+                            location='about_build_modal'
+                            href='https://github.com/binarybeachllc/bb-mattermost-fork'
+                        >
+                            {'github.com/binarybeachllc/bb-mattermost-fork'}
+                        </ExternalLink>
+                        {' (AGPL v3.0).'}
+                    </p>
                 </div>
                 <div className='about-modal__notice form-group pt-3'>
                     <p>

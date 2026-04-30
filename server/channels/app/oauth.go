@@ -741,6 +741,15 @@ func (a *App) getSSOProvider(service string) (einterfaces.OAuthProvider, *model.
 		providerType = model.ServiceOpenid
 	}
 	provider := einterfaces.GetOAuthProvider(providerType)
+	// binarybeachio: in Team Edition the "openid" provider package isn't
+	// registered (Enterprise-only). When a service like "gitlab" is configured
+	// with the openid scope (required by Zitadel/standard OIDC), upstream
+	// re-routes the lookup to the missing openid provider and 501s. Fall back
+	// to the original service-named provider, whose userinfo parsing we've
+	// already taught to handle the OIDC `sub` claim.
+	if provider == nil && providerType != service {
+		provider = einterfaces.GetOAuthProvider(service)
+	}
 	if provider == nil {
 		return nil, model.NewAppError("getSSOProvider", "api.user.login_by_oauth.not_available.app_error",
 			map[string]any{"Service": strings.Title(service)}, "", http.StatusNotImplemented)
@@ -1010,6 +1019,11 @@ func (a *App) GetAuthorizationCode(rctx request.CTX, w http.ResponseWriter, r *h
 	if loginHint != "" {
 		authURL += "&login_hint=" + utils.URLEncode(loginHint)
 	}
+
+	// binarybeachio: force the IdP's account picker so users can switch accounts
+	// instead of being silently re-logged-in to the existing IdP session. Applies
+	// to all SSO providers (gitlab/google/office365/openid). Standard OIDC param.
+	authURL += "&prompt=select_account"
 
 	return authURL, nil
 }

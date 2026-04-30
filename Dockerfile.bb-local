@@ -1,0 +1,80 @@
+# bb-mattermost-fork — binarybeachio local-test image
+# ---------------------------------------------------------------------------
+# Compiles the patched Mattermost server binary AND the patched webapp from
+# this fork's source, then stages them onto a Debian-slim final image
+# pre-populated with upstream's /mattermost layout MINUS the stale
+# /mattermost/client/* (which we replace wholesale with our build).
+#
+# Why not distroless final stage like upstream?
+# Docker COPY merges directories — there's no built-in "replace target dir"
+# mode. The upstream distroless image has its own webapp at /mattermost/client/
+# with hashed bundle filenames; if we just COPY our build on top, both sets
+# coexist (different hashes → no overwrite collision), and the wrong root.html
+# can end up referencing stale upstream chunks. The Debian-slim base lets us
+# `RUN rm -rf /mattermost/client/*` between the upstream-snapshot import and
+# our overlay — ensuring only our patched bundles are served.
+#
+# Build:
+#   docker build -f Dockerfile.bb-local -t mattermost-team-edition:bb-local .
+# ---------------------------------------------------------------------------
+
+# Stage A — compile patched mattermost server binary
+FROM golang:1.25 AS server-builder
+WORKDIR /src
+COPY server /src/server
+WORKDIR /src/server
+RUN go work init && go work use . && go work use ./public
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    --mount=type=cache,target=/go/pkg/mod \
+    GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
+    go build -trimpath -tags 'production' \
+      -ldflags '-X "github.com/mattermost/mattermost/server/public/model.BuildNumber=v11.6.1-bb.local" -X "github.com/mattermost/mattermost/server/public/model.BuildEnterpriseReady=false"' \
+      -o /out/mattermost ./cmd/mattermost
+
+# Stage B — compile patched webapp (Node 24 per webapp/package.json engines)
+FROM node:24 AS webapp-builder
+WORKDIR /src/webapp
+COPY webapp/package.json webapp/package-lock.json ./
+COPY webapp/channels/package.json ./channels/
+COPY webapp/platform ./platform
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+COPY webapp ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm run build
+
+# Stage 1 — final runtime image
+FROM debian:bookworm-slim
+ARG PUID=2000
+ARG PGID=2000
+
+# Runtime deps that upstream's image has (doc-processing libs, certs, mime types).
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+      ca-certificates curl media-types mailcap unrtf wv poppler-utils tidy tzdata && \
+    rm -rf /var/lib/apt/lists/* && \
+    groupadd --gid ${PGID} mattermost && \
+    useradd --uid ${PUID} --gid ${PGID} --comment "" --home-dir /mattermost mattermost
+
+# Pull upstream's /mattermost layout (config templates, prepackaged plugins,
+# fonts, i18n, etc.), then wipe the stale client/ before our webapp lands.
+COPY --from=mattermost/mattermost-team-edition:11.6.1 /mattermost /mattermost
+RUN rm -rf /mattermost/client/* /mattermost/client/.[!.]* 2>/dev/null || true && \
+    mkdir -p /mattermost/data /mattermost/plugins /mattermost/client/plugins /mattermost/.postgresql && \
+    chmod 700 /mattermost/.postgresql
+
+# Layer in our patches
+COPY --from=server-builder /out/mattermost /mattermost/bin/mattermost
+COPY --from=webapp-builder /src/webapp/channels/dist/ /mattermost/client/
+
+RUN chown -R ${PUID}:${PGID} /mattermost
+
+ENV PATH="/mattermost/bin:${PATH}"
+ENV MM_SERVICESETTINGS_ENABLELOCALMODE="true"
+ENV MM_INSTALL_TYPE="docker"
+
+USER mattermost
+WORKDIR /mattermost
+EXPOSE 8065 8067 8074 8075
+VOLUME ["/mattermost/data", "/mattermost/logs", "/mattermost/config", "/mattermost/plugins", "/mattermost/client/plugins"]
+CMD ["/mattermost/bin/mattermost"]

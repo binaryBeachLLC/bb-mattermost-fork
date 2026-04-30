@@ -159,6 +159,8 @@ docker-compose.override.yaml
 .notice-work/
 .aider*
 .env
+# binarybeachio fork
+.env.bb-local
 
 **/CLAUDE.local.md
 **/CLAUDE.md

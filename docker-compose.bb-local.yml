@@ -1,0 +1,122 @@
+# bb-mattermost-fork local-test compose — binarybeachio
+# ---------------------------------------------------------------------------
+# Spins up a Mattermost stack on the laptop using:
+#   - OUR PATCHED image (mattermost-team-edition:bb-local) built via Dockerfile.bb-local
+#   - Ephemeral local Postgres (NOT shared-postgres on the VPS — `docker
+#     compose down -v` wipes everything)
+#   - Hosted Zitadel (auth.binarybeach.io) for the OIDC flow via the patched
+#     GitLab provider (which now accepts OIDC `sub`)
+#   - Cloudflare R2 (binarybeach-chat bucket) for file storage — same backing
+#     store as production, so the CRC32C/multipart compatibility risk is
+#     surfaced here rather than in prod
+#
+# Build first:
+#   docker build -f Dockerfile.bb-local -t mattermost-team-edition:bb-local .
+#
+# Bring up:
+#   docker compose -f docker-compose.bb-local.yml --env-file .env.bb-local up -d
+#   docker compose -f docker-compose.bb-local.yml logs -f mattermost
+#
+# First run: visit http://localhost:8065 — sign up with the break-glass admin
+# (maxwell.pauly@binarybeach.tech / ASldfals90jhfg!!) to become first admin,
+# then log out and click "Sign in with binarybeach.io" to test the Zitadel
+# flow with a different SSO user.
+#
+# Required env (.env.bb-local — gitignored):
+#   GITLAB_CLIENT_ID=<zitadel-app-client-id>
+#   GITLAB_CLIENT_SECRET=<zitadel-app-client-secret>
+# ---------------------------------------------------------------------------
+
+x-mm-env: &mm-env
+  # --- Database ---
+  MM_SQLSETTINGS_DRIVERNAME: postgres
+  MM_SQLSETTINGS_DATASOURCE: postgres://mmuser:mmuser@postgres:5432/mattermost?sslmode=disable&connect_timeout=10&binary_parameters=yes
+
+  # --- Service ---
+  MM_SERVICESETTINGS_SITEURL: http://localhost:8065
+  MM_SERVICESETTINGS_LISTENADDRESS: :8065
+  MM_SERVICESETTINGS_ENABLELOCALMODE: "true"
+  MM_TEAMSETTINGS_ENABLEUSERCREATION: "true"
+  MM_TEAMSETTINGS_ENABLEOPENSERVER: "true"
+
+  # --- binarybeachio aesthetic rebrand ---
+  MM_TEAMSETTINGS_SITENAME: ${MM_TEAMSETTINGS_SITENAME}
+  MM_TEAMSETTINGS_CUSTOMDESCRIPTIONTEXT: ${MM_TEAMSETTINGS_CUSTOMDESCRIPTIONTEXT}
+  MM_TEAMSETTINGS_ENABLECUSTOMBRAND: ${MM_TEAMSETTINGS_ENABLECUSTOMBRAND}
+  MM_TEAMSETTINGS_CUSTOMBRANDTEXT: ${MM_TEAMSETTINGS_CUSTOMBRANDTEXT}
+  MM_SUPPORTSETTINGS_ABOUTLINK: ${MM_SUPPORTSETTINGS_ABOUTLINK}
+  MM_SUPPORTSETTINGS_HELPLINK: ${MM_SUPPORTSETTINGS_HELPLINK}
+
+  # --- File storage: Cloudflare R2 (S3-compatible) ---
+  # Bucket binarybeach-chat created 2026-04-29 via wrangler.
+  # SSE must be false (R2 doesn't implement SSE-S3); SignV2 false (use SigV4).
+  MM_FILESETTINGS_DRIVERNAME: amazons3
+  MM_FILESETTINGS_AMAZONS3BUCKET: binarybeach-chat
+  MM_FILESETTINGS_AMAZONS3REGION: auto
+  MM_FILESETTINGS_AMAZONS3ENDPOINT: 6b08526aa06025c54bc9c0ac704eec94.r2.cloudflarestorage.com
+  MM_FILESETTINGS_AMAZONS3ACCESSKEYID: ${R2_ACCESS_KEY_ID}
+  MM_FILESETTINGS_AMAZONS3SECRETACCESSKEY: ${R2_SECRET_ACCESS_KEY}
+  MM_FILESETTINGS_AMAZONS3SSL: "true"
+  MM_FILESETTINGS_AMAZONS3SIGNV2: "false"
+  MM_FILESETTINGS_AMAZONS3SSE: "false"
+  MM_FILESETTINGS_AMAZONS3PATHPREFIX: bb-local/
+  MM_FILESETTINGS_AMAZONS3REQUESTTIMEOUTMILLISECONDS: "30000"
+  MM_FILESETTINGS_AMAZONS3UPLOADPARTSIZEBYTES: "5242880"
+  MM_FILESETTINGS_MAXFILESIZE: "104857600"  # 100 MB — large enough to exercise multipart on R2
+
+  # --- Auth: Zitadel via the patched GitLab provider ---
+  # The fork's gitlab.go now accepts OIDC `sub` as auth identity. ButtonText/
+  # ButtonColor are config-driven — no webapp patch needed for the label.
+  MM_GITLABSETTINGS_ENABLE: "true"
+  MM_GITLABSETTINGS_ID: ${GITLAB_CLIENT_ID}
+  MM_GITLABSETTINGS_SECRET: ${GITLAB_CLIENT_SECRET}
+  MM_GITLABSETTINGS_SCOPE: openid profile email
+  MM_GITLABSETTINGS_AUTHENDPOINT: https://auth.binarybeach.io/oauth/v2/authorize
+  MM_GITLABSETTINGS_TOKENENDPOINT: https://auth.binarybeach.io/oauth/v2/token
+  MM_GITLABSETTINGS_USERAPIENDPOINT: https://auth.binarybeach.io/oidc/v1/userinfo
+  MM_GITLABSETTINGS_DISCOVERYENDPOINT: ""
+  MM_GITLABSETTINGS_BUTTONTEXT: Sign in with binarybeach.io
+  MM_GITLABSETTINGS_BUTTONCOLOR: "#000000"
+
+  # --- Logging (a bit chatty so SSO hiccups are visible) ---
+  MM_LOGSETTINGS_CONSOLELEVEL: DEBUG
+  MM_LOGSETTINGS_ENABLEFILE: "false"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mmuser
+      POSTGRES_PASSWORD: mmuser
+      POSTGRES_DB: mattermost
+    volumes:
+      - bb-local-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mmuser -d mattermost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mattermost:
+    image: mattermost-team-edition:bb-local
+    environment:
+      <<: *mm-env
+    ports:
+      - "8065:8065"
+    volumes:
+      - bb-local-mm-data:/mattermost/data
+      - bb-local-mm-logs:/mattermost/logs
+      - bb-local-mm-config:/mattermost/config
+      - bb-local-mm-plugins:/mattermost/plugins
+      - bb-local-mm-client-plugins:/mattermost/client/plugins
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  bb-local-pgdata:
+  bb-local-mm-data:
+  bb-local-mm-logs:
+  bb-local-mm-config:
+  bb-local-mm-plugins:
+  bb-local-mm-client-plugins:

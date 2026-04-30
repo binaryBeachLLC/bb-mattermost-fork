@@ -21,6 +21,7 @@ type GitLabProvider struct {
 
 type GitLabUser struct {
 	Id                int64  `json:"id"`
+	Sub               string `json:"sub"` // binarybeachio: OIDC standard subject claim (Zitadel/OIDC providers)
 	Username          string `json:"username"`
 	Login             string `json:"login"`
 	Email             string `json:"email"`
@@ -44,8 +45,12 @@ func userFromGitLabUser(logger mlog.LoggerIFace, glu *GitLabUser, settings *mode
 		username = strings.Split(glu.PreferredUsername, "@")[0]
 	} else if glu.Username != "" {
 		username = glu.Username
-	} else {
+	} else if glu.Login != "" {
 		username = glu.Login
+	} else {
+		// binarybeachio: OIDC providers (e.g. Zitadel) typically only return
+		// `preferred_username`; fall through to it as a last resort.
+		username = glu.PreferredUsername
 	}
 	user.Username = model.CleanUsername(logger, username)
 
@@ -79,8 +84,9 @@ func gitLabUserFromJSON(data io.Reader) (*GitLabUser, error) {
 }
 
 func (glu *GitLabUser) IsValid() error {
-	if glu.Id == 0 {
-		return errors.New("user id can't be 0")
+	// binarybeachio: accept either GitLab's numeric `id` or OIDC's string `sub`.
+	if glu.Id == 0 && glu.Sub == "" {
+		return errors.New("user id/sub can't both be empty")
 	}
 
 	if glu.Email == "" {
@@ -91,7 +97,11 @@ func (glu *GitLabUser) IsValid() error {
 }
 
 func (glu *GitLabUser) getAuthData() string {
-	return strconv.FormatInt(glu.Id, 10)
+	// binarybeachio: prefer GitLab's numeric id when present; fall back to OIDC `sub`.
+	if glu.Id != 0 {
+		return strconv.FormatInt(glu.Id, 10)
+	}
+	return glu.Sub
 }
 
 func (gp *GitLabProvider) GetUserFromJSON(rctx request.CTX, data io.Reader, tokenUser *model.User, settings *model.SSOSettings) (*model.User, error) {

@@ -1,0 +1,18 @@
+# Per-Dockerfile ignore (BuildKit honors <dockerfile>.dockerignore).
+# Restricts the bb-local build context to server/ + webapp/ — the e2e-tests,
+# api, tools, enterprise trees aren't needed.
+
+**
+!server/**
+!webapp/**
+server/bin/**
+server/dist/**
+server/vendor/**
+webapp/**/node_modules/**
+webapp/**/dist/**
+webapp/**/.parcel-cache/**
+webapp/mattermost-webapp.tar.gz
+**/__debug_bin*
+**/*.test
+**/coverage.out
+.git

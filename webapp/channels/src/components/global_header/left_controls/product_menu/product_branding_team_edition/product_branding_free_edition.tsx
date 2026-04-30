@@ -1,63 +1,49 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
+//
+// binarybeachio: in-app top-left product branding. Upstream renders the
+// Mattermost wordmark + a "TEAM EDITION" / "ENTRY EDITION" badge from license
+// state. We render bb-logo + SiteName instead. The "edition" concept is
+// upstream-internal and means nothing to a binarybeachio user.
+//
+// No config option exists for this in TE — source patch is the only way.
 
 import React from 'react';
 import {useSelector} from 'react-redux';
 import styled from 'styled-components';
 
-import {getLicense} from 'mattermost-redux/selectors/entities/general';
+import {getConfig} from 'mattermost-redux/selectors/entities/general';
 
-import Logo from 'components/common/svg_images_components/logo_dark_blue_svg';
-
-import {LicenseSkus} from 'utils/constants';
+import bbLogo from 'images/bb-logo.png';
 
 const ProductBrandingFreeEditionContainer = styled.span`
     display: flex;
     align-items: center;
-
-    > * + * {
-        margin-left: 8px;
-    }
+    gap: 8px;
 `;
 
-const StyledLogo = styled(Logo)`
-    path {
-        fill: rgba(var(--sidebar-text-rgb), 0.75);
-    }
-`;
-
-const Badge = styled.span`
-    display: flex;
-    align-self: center;
-    padding: 2px 6px;
-    border-radius: var(--radius-s);
-    margin-left: 12px;
-    background: rgba(var(--sidebar-text-rgb), 0.08);
-    color: rgba(var(--sidebar-text-rgb), 0.75);
+const BrandWordmark = styled.span`
+    color: rgba(var(--sidebar-text-rgb), 0.95);
     font-family: 'Open Sans', sans-serif;
-    font-size: 10px;
+    font-size: 16px;
     font-weight: 600;
-    letter-spacing: 0.025em;
-    line-height: 16px;
+    letter-spacing: 0.01em;
 `;
 
 const ProductBrandingFreeEdition = (): JSX.Element => {
-    const license = useSelector(getLicense);
-
-    let badgeText = '';
-    if (license?.SkuShortName === LicenseSkus.Entry) {
-        badgeText = 'ENTRY EDITION';
-    } else if (license?.IsLicensed === 'false') {
-        badgeText = 'TEAM EDITION';
-    }
+    const {SiteName} = useSelector(getConfig);
+    const displayName = SiteName || 'BinaryBeach.io Chat';
 
     return (
         <ProductBrandingFreeEditionContainer tabIndex={-1}>
-            <StyledLogo
-                width={116}
-                height={20}
+            <img
+                src={bbLogo}
+                alt=''
+                width={24}
+                height={24}
+                style={{objectFit: 'contain', borderRadius: '4px'}}
             />
-            <Badge>{badgeText}</Badge>
+            <BrandWordmark>{displayName}</BrandWordmark>
         </ProductBrandingFreeEditionContainer>
     );
 };

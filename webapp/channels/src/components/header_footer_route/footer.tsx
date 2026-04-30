@@ -26,7 +26,11 @@ const Footer = () => {
                 key='footer-copyright'
                 className='footer-copyright'
             >
-                {`© ${new Date().getFullYear()} Mattermost Inc.`}
+                {/* binarybeachio: surface fork attribution. Mattermost retains
+                    copyright on the upstream code; we credit them via
+                    "Powered by Mattermost" in the login page's CustomBrand
+                    block and the About modal. */}
+                {`© ${new Date().getFullYear()} Binary Beach LLC · Powered by Mattermost`}
             </span>
             {AboutLink && (
                 <ExternalLink
