@@ -309,6 +309,33 @@ func (a *App) AttachSessionCookies(rctx request.CTX, w http.ResponseWriter, r *h
 	http.SetCookie(w, userCookie)
 	http.SetCookie(w, csrfCookie)
 
+	// binarybeachio: pin the per-app session to the edge identity that
+	// minted it. The marker cookie is read by the request middleware on
+	// every authenticated request; if oauth2-proxy later swaps the edge
+	// identity (via bridge.binarybeach.io/switch-account), the mismatch
+	// triggers a session invalidate + redirect-to-login dance. See
+	// docs/conventions/per-app-edge-identity-validation.md in the
+	// binarybeachio repo. Empty header (mobile bearer-token, local dev
+	// without the proxy) → no cookie set; the middleware's "no header"
+	// branch passes those through unchanged.
+	if edgeSub := r.Header.Get("X-Auth-Request-User"); edgeSub != "" {
+		edgeCookie := &http.Cookie{
+			Name:     "_bb_edge_sub",
+			Value:    edgeSub,
+			Path:     subpath,
+			MaxAge:   maxAgeSeconds,
+			Expires:  expiresAt,
+			HttpOnly: true,
+			Domain:   domain,
+			Secure:   secure,
+			SameSite: http.SameSiteLaxMode,
+		}
+		if secure && utils.CheckEmbeddedCookie(r) {
+			edgeCookie.SameSite = http.SameSiteNoneMode
+		}
+		http.SetCookie(w, edgeCookie)
+	}
+
 	// For context see: https://mattermost.atlassian.net/browse/MM-39583
 	if a.License().IsCloud() {
 		a.AttachCloudSessionCookie(rctx, w, r)

@@ -320,6 +320,15 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	)
 	c.AppContext = c.AppContext.WithLogger(c.Logger)
 
+	// binarybeachio: per-app edge-identity validation. Compares the
+	// _bb_edge_sub marker cookie to the X-Auth-Request-User header
+	// injected by oauth2-proxy. On mismatch, the response (302 to /login,
+	// or 401 JSON for API paths) has already been written and we return
+	// before the route handler runs. See bb_edge_identity.go for details.
+	if c.Err == nil && c.validateEdgeIdentity(w, r) {
+		return
+	}
+
 	if c.Err == nil && h.RequireSession {
 		c.SessionRequired()
 	}

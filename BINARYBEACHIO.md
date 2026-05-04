@@ -42,7 +42,7 @@ This fork instead patches the GitLab provider to accept either `id` (GitLab) or 
 
 ## What's customized (the inventory — keep current)
 
-Patch surface grew during discovery. Mattermost has a cascading paywall: source compiles fine but the OAuth flow silently fails at three different gates. Each one is a small targeted patch; together they enable Zitadel SSO on TE without an Enterprise license. Aesthetic rebrand adds two more files. Platform-integration adds one new file (the BridgeBouncer) plus one one-line mod (the route component swap). **Six patched files + one new file total**, all backend or webapp `src/`.
+Patch surface grew during discovery. Mattermost has a cascading paywall: source compiles fine but the OAuth flow silently fails at three different gates. Each one is a small targeted patch; together they enable Zitadel SSO on TE without an Enterprise license. Aesthetic rebrand adds two more files. Platform-integration adds two new files (the BridgeBouncer + edge-identity validation middleware) plus a small mod each in `root.tsx`, `login.go`, and `handlers.go`. **Eight patched files + two new files total**, all backend or webapp `src/`.
 
 ## Position in the platform auth chain
 
@@ -56,12 +56,15 @@ Mattermost is a **Bucket 1 (native OIDC)** service in the binarybeachio platform
 | `server/config/client.go` | Move `EnableSignUpWithGitLab` / `GitLabButtonColor` / `GitLabButtonText` OUT of the OpenId license block so the webapp client config exposes them in TE. The licensed block still sets the same values when license present (no-op re-set; left in place to minimize merge risk). | **Low.** This block churns rarely; conflicts would be obvious. |
 | `server/channels/app/oauth.go` | `getSSOProvider` falls back to the original service-named provider when `openid` scope re-routes to a missing `ServiceOpenid` provider (Enterprise-only package). _(Earlier `&prompt=select_account` append was removed 2026-05-03 — redundant under the new platform auth architecture where oauth2-proxy edge already established the user's Zitadel session, so the second OIDC dance into Mattermost should be silent.)_ | **Low.** Single edit inside a narrow contiguous block. |
 
-### Platform-integration patches (1 file new + 1 line modified, webapp TS)
+### Platform-integration patches (2 files new + 3 small mods)
 
 | File | Change | Risk on upgrade |
 |---|---|---|
-| `webapp/channels/src/components/bb_bridge_bouncer/index.tsx` | **NEW FILE** (~70 LOC). On bare `/login`, hard-redirects to `bridge.binarybeach.io/handoff?app=mattermost`. Subpaths (`/login/desktop`, `/login/sso/saml`, `/login/gitlab/complete`) and `?recovery=1` fall through to native `LoginController`. Mirrors AP's BridgeBouncer pattern. | **None** — additive. |
+| `webapp/channels/src/components/bb_bridge_bouncer/index.tsx` | **NEW FILE** (~90 LOC, webapp TS). On bare `/login`, hard-redirects to `bridge.binarybeach.io/handoff?app=mattermost`. Subpaths (`/login/desktop`, `/login/sso/saml`, `/login/gitlab/complete`) and `?recovery=1` fall through to native `LoginController`. Mirrors AP's BridgeBouncer pattern. | **None** — additive. |
 | `webapp/channels/src/components/root/root.tsx` | One-line modification: the `Login` constant's lazy import target changes from `'components/login/login'` to `'components/bb_bridge_bouncer'`. Catches the SPA-internal navigation case that Traefik regex never sees. | **Low.** Single-line conflict surface; the surrounding lazy-import block churns rarely upstream. |
+| `server/channels/web/bb_edge_identity.go` | **NEW FILE** (~150 LOC, backend Go). Per-app edge-identity validation middleware: compares the `_bb_edge_sub` marker cookie to the `X-Auth-Request-User` header injected by oauth2-proxy. On mismatch, revokes the MM session, clears both cookies, and 302s to `/login` (or 401-JSON for API paths). Three branches: header absent → pass-through (mobile bearer-token, dev); cookie absent → lazy-populate; mismatch → invalidate. Skip-paths enumerated for OAuth callbacks, healthcheck, webhooks, static assets. Per `docs/conventions/per-app-edge-identity-validation.md`. | **None** — additive. |
+| `server/channels/app/login.go` | `AttachSessionCookies()` also sets the `_bb_edge_sub` marker cookie when `r.Header.Get("X-Auth-Request-User")` is non-empty. Set alongside the three existing MM session cookies (Token/User/Csrf) so the marker matches their domain/path/maxAge. AttachSessionCookies is the single choke-point all login pathways flow through (OAuth, SAML, magic-link, desktop-token, login API), so this single insertion covers every session mint. | **Low.** Additive block at the end of the function; the surrounding cookie-set lines are stable upstream. |
+| `server/channels/web/handlers.go` | One-call insertion in `Handler.ServeHTTP()` between session-load and handler-dispatch: `if c.Err == nil && c.validateEdgeIdentity(w, r) { return }`. Guard runs after the existing token/CSRF/session-validation block so a valid app session that fails the edge check still triggers invalidate. | **Low.** Single-line insertion in a stable region. |
 
 ### Aesthetic rebrand patches (2 files, webapp TS)
 
@@ -189,6 +192,16 @@ For local-only test image (no Forgejo push):
 docker build -f Dockerfile.bb-local -t mattermost-team-edition:bb-local .
 docker compose -f docker-compose.bb-local.yml --env-file .env.bb-local up -d
 ```
+
+## Tag history
+
+Each `mine.<n>` corresponds to a single committed change set in this fork. The infrastructure-side tag pin lives in `binarybeachio/infrastructure/mattermost/.env`.
+
+| Tag | Date | Change | Source commit |
+|---|---|---|---|
+| `v11.6.1-mine.1` | 2026-04-29 | Initial fork: SSO unblocking (3 backend Go files) + aesthetic rebrand (2 webapp TS files) + AGPL §13 prominent notice via `MM_TEAMSETTINGS_CUSTOMBRANDTEXT`. | `7b5b890a` |
+| `v11.6.1-mine.3` | 2026-05-03 | BridgeBouncer integration for the platform auth chain. New `bb_bridge_bouncer/index.tsx` catches SPA-side `/login` navigation and routes through `bridge.binarybeach.io`. Also drops `&prompt=select_account` on the IdP auth URL — redundant under the new edge architecture. (Squashed `mine.2` doc-only narrative; never built.) | `9a764745` |
+| `v11.6.1-mine.4` | 2026-05-04 | Edge-identity validation per `docs/conventions/per-app-edge-identity-validation.md`. Marker cookie `_bb_edge_sub` set at `AttachSessionCookies()`; middleware in new `bb_edge_identity.go` compares cookie to `X-Auth-Request-User` on every authenticated request, invalidates on mismatch. | (this commit) |
 
 ## License compliance
 

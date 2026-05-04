@@ -1,0 +1,47 @@
+# binarybeachio: LF-pin for cross-platform builds.
+#
+# Default to LF for everything; allow Git to detect text vs binary.
+# Required so Windows-host docker builds produce Linux-clean entrypoints
+# (shell scripts, Go source, etc.). Without this, autocrlf=true on the
+# host can leak CRLF into Linux container layers and crashloop the
+# entrypoint. See feedback_fork_repo_lf_pin in the binarybeachio repo.
+
+* text=auto eol=lf
+
+# Explicitly LF for shell, source, and config — runs in Linux containers
+# regardless of host OS.
+*.sh    text eol=lf
+*.go    text eol=lf
+*.ts    text eol=lf
+*.tsx   text eol=lf
+*.js    text eol=lf
+*.jsx   text eol=lf
+*.json  text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.md    text eol=lf
+*.html  text eol=lf
+*.css   text eol=lf
+*.scss  text eol=lf
+*.sql   text eol=lf
+*.py    text eol=lf
+Dockerfile*       text eol=lf
+docker-compose*.yml text eol=lf
+Makefile  text eol=lf
+
+# Binary files — never normalize.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.svg  text eol=lf
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.eot   binary
+*.zip   binary
+*.tar   binary
+*.tar.gz binary
+*.tgz    binary
+*.pdf    binary
