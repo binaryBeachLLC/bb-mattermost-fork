@@ -49,7 +49,14 @@ import 'plugins/export';
 const MobileViewWatcher = makeAsyncComponent('MobileViewWatcher', lazy(() => import('components/mobile_view_watcher')));
 const WindowSizeObserver = makeAsyncComponent('WindowSizeObserver', lazy(() => import('components/window_size_observer/WindowSizeObserver')));
 const ErrorPage = makeAsyncComponent('ErrorPage', lazy(() => import('components/error_page')));
-const Login = makeAsyncComponent('LoginController', lazy(() => import('components/login/login')));
+// binarybeachio: BridgeBouncer hard-redirects client-side SPA navigation to
+// /login (logout, session-expiry handlers, auth-required redirects) over to
+// the platform auth-bridge. Traefik's mattermost-signin-redirect handles the
+// HTTP-level case; this catches the SPA-navigation case. Subpaths like
+// /login/desktop and /login/gitlab/complete pass through to LoginController
+// unchanged. Append ?recovery=1 to /login to fall through to the native
+// form for break-glass admin sign-in. See bb_bridge_bouncer/index.tsx.
+const Login = makeAsyncComponent('LoginController', lazy(() => import('components/bb_bridge_bouncer')));
 const AccessProblem = makeAsyncComponent('AccessProblem', lazy(() => import('components/access_problem')));
 const PasswordResetSendLink = makeAsyncComponent('PasswordResedSendLink', lazy(() => import('components/password_reset_send_link')));
 const PasswordResetForm = makeAsyncComponent('PasswordResetForm', lazy(() => import('components/password_reset_form')));

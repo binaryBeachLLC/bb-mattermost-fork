@@ -1020,11 +1020,6 @@ func (a *App) GetAuthorizationCode(rctx request.CTX, w http.ResponseWriter, r *h
 		authURL += "&login_hint=" + utils.URLEncode(loginHint)
 	}
 
-	// binarybeachio: force the IdP's account picker so users can switch accounts
-	// instead of being silently re-logged-in to the existing IdP session. Applies
-	// to all SSO providers (gitlab/google/office365/openid). Standard OIDC param.
-	authURL += "&prompt=select_account"
-
 	return authURL, nil
 }
 

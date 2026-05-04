@@ -27,8 +27,8 @@ update/<v>       — short-lived integration branch when pulling a new upstream 
 | Upstream repo | https://github.com/mattermost/mattermost |
 | Upstream default branch | `master` |
 | Currently integrated upstream version | **v11.6.1** (release commit `ffee10a`) |
-| Edition | **Team Edition** (free, MIT-licensed server with prepackaged plugins under various licenses) |
-| License | server: MIT (`LICENSE.txt`); enterprise dir not used |
+| Edition | **Team Edition** (free; source-available — see License row below) |
+| License | server source (when built from source, which we do): **AGPLv3**; `server/templates/`, `server/i18n/`, `server/public/`, `webapp/` and subdirs: **Apache 2.0** (explicit override per `LICENSE.txt`); compiled binaries from Mattermost Inc.: MIT (we don't use those — we build from source); `enterprise/` subdir: paywalled, NOT used (`BUILD_ENTERPRISE=false`). Multi-tenant SaaS hosting permitted under AGPLv3 §13 with the source-link prominent notice already shipped via `MM_TEAMSETTINGS_CUSTOMBRANDTEXT`. |
 
 ## Why we forked
 
@@ -42,7 +42,11 @@ This fork instead patches the GitLab provider to accept either `id` (GitLab) or 
 
 ## What's customized (the inventory — keep current)
 
-Patch surface grew during discovery. Mattermost has a cascading paywall: source compiles fine but the OAuth flow silently fails at three different gates. Each one is a small targeted patch; together they enable Zitadel SSO on TE without an Enterprise license. The aesthetic rebrand adds two more files. **Five patched files total**, all backend or webapp `src/`.
+Patch surface grew during discovery. Mattermost has a cascading paywall: source compiles fine but the OAuth flow silently fails at three different gates. Each one is a small targeted patch; together they enable Zitadel SSO on TE without an Enterprise license. Aesthetic rebrand adds two more files. Platform-integration adds one new file (the BridgeBouncer) plus one one-line mod (the route component swap). **Six patched files + one new file total**, all backend or webapp `src/`.
+
+## Position in the platform auth chain
+
+Mattermost is a **Bucket 1 (native OIDC)** service in the binarybeachio platform architecture (`docs/architecture/01-platform-architecture.md`). The 3 backend SSO-unblocking patches below ENABLE Bucket 1 — Mattermost TE's GitLab provider rejects OIDC string-typed `sub` claims by default; the patches add a `Sub`-fallback path so Zitadel (or any other generic OIDC IdP) works as the userinfo source. Bridge involvement is minimal — `infrastructure/auth-bridge/src/adapters/mattermost.ts` is a thin redirect coordinator that 302s to `/oauth/gitlab/login` after enforcing the per-tenant email allowlist (modeled on `listmonk.ts`). Full migration plan + decision log: `docs/services/mattermost/migration-plan.md` (in the binarybeachio repo).
 
 ### SSO unblocking patches (3 files, backend Go)
 
@@ -50,7 +54,14 @@ Patch surface grew during discovery. Mattermost has a cascading paywall: source 
 |---|---|---|
 | `server/channels/app/oauthproviders/gitlab/gitlab.go` | Add `Sub string` field to `GitLabUser`; change `IsValid()` to accept either `Id` or `Sub`; change `getAuthData()` to fall back to `Sub`; add `PreferredUsername` fallback in `userFromGitLabUser` for OIDC-only providers. **Strictly additive** — vanilla GitLab still works. | **Low.** File changes ~1-2x/year upstream; our additions are appended fields and `else` branches. |
 | `server/config/client.go` | Move `EnableSignUpWithGitLab` / `GitLabButtonColor` / `GitLabButtonText` OUT of the OpenId license block so the webapp client config exposes them in TE. The licensed block still sets the same values when license present (no-op re-set; left in place to minimize merge risk). | **Low.** This block churns rarely; conflicts would be obvious. |
-| `server/channels/app/oauth.go` | (a) `getSSOProvider` falls back to the original service-named provider when `openid` scope re-routes to a missing `ServiceOpenid` provider (Enterprise-only package). (b) `GetAuthorizationCode` appends `&prompt=select_account` to the auth URL so users get the IdP's account picker instead of silent re-login. | **Low.** Both edits are inside narrow contiguous blocks. |
+| `server/channels/app/oauth.go` | `getSSOProvider` falls back to the original service-named provider when `openid` scope re-routes to a missing `ServiceOpenid` provider (Enterprise-only package). _(Earlier `&prompt=select_account` append was removed 2026-05-03 — redundant under the new platform auth architecture where oauth2-proxy edge already established the user's Zitadel session, so the second OIDC dance into Mattermost should be silent.)_ | **Low.** Single edit inside a narrow contiguous block. |
+
+### Platform-integration patches (1 file new + 1 line modified, webapp TS)
+
+| File | Change | Risk on upgrade |
+|---|---|---|
+| `webapp/channels/src/components/bb_bridge_bouncer/index.tsx` | **NEW FILE** (~70 LOC). On bare `/login`, hard-redirects to `bridge.binarybeach.io/handoff?app=mattermost`. Subpaths (`/login/desktop`, `/login/sso/saml`, `/login/gitlab/complete`) and `?recovery=1` fall through to native `LoginController`. Mirrors AP's BridgeBouncer pattern. | **None** — additive. |
+| `webapp/channels/src/components/root/root.tsx` | One-line modification: the `Login` constant's lazy import target changes from `'components/login/login'` to `'components/bb_bridge_bouncer'`. Catches the SPA-internal navigation case that Traefik regex never sees. | **Low.** Single-line conflict surface; the surrounding lazy-import block churns rarely upstream. |
 
 ### Aesthetic rebrand patches (2 files, webapp TS)
 
