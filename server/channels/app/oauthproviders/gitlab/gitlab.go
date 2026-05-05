@@ -125,5 +125,51 @@ func (gp *GitLabProvider) GetUserFromIdToken(_ request.CTX, idToken string) (*mo
 }
 
 func (gp *GitLabProvider) IsSameUser(_ request.CTX, dbUser, oauthUser *model.User) bool {
-	return dbUser.AuthData == oauthUser.AuthData
+	// binarybeachio: this comparison is what allows MM to AUTO-HEAL a user's
+	// AuthData (sub) when the upstream Zitadel user gets deleted-and-recreated
+	// (per `feedback_zitadel_user_delete_projection_orphans` in the
+	// binarybeachio repo memory). When IsSameUser returns true here, the
+	// caller in app/user.go:CreateOAuthUser updates the existing user's
+	// AuthData to the new value via Store().User().UpdateAuthData(...) on
+	// the next sign-in — no DB surgery needed.
+	//
+	// Two reasons we re-implemented this from scratch:
+	//
+	// 1. Upstream code was `dbUser.AuthData == oauthUser.AuthData`, which
+	//    compares *string POINTER identity (not string content). For two
+	//    distinct *model.User instances loaded independently, the pointers
+	//    are always different even when the underlying strings match — so
+	//    the strict-match path was effectively dead code. Reproduced
+	//    2026-05-05 while debugging an "already attached to email" error
+	//    on the recreated mgpauly Zitadel user.
+	//
+	// 2. We need a relaxed email-match fallback so that when the Zitadel
+	//    sub changes (delete-and-recreate), MM still recognizes the same
+	//    person and auto-heals AuthData. We trust the email claim because
+	//    the platform invariant is "Zitadel users are operator-pre-created"
+	//    (per `feedback_zitadel_no_jit_creation`) — an attacker cannot spin
+	//    up a Zitadel user with someone else's email address.
+	//
+	// Without this patch, recreating a Zitadel user permanently locks the
+	// MM user out of MM-side authentication: MM keeps the OLD sub in
+	// users.authdata, every OIDC sign-in returns a different sub, MM falls
+	// through to email lookup, IsSameUser returns false, and MM throws the
+	// CreateOAuthUser "already attached" error forever — until someone
+	// runs SQL to update authdata manually. Mine.5+ self-heals.
+	//
+	// See debrief: docs/services/auth-bridge/session-debrief-2026-05-04-edge-validation-and-logout.md
+
+	// Strict OIDC sub match — string content, not pointer identity.
+	if dbUser.AuthData != nil && oauthUser.AuthData != nil && *dbUser.AuthData == *oauthUser.AuthData {
+		return true
+	}
+	// Relaxed email-match fallback (only when the existing DB user is
+	// already a gitlab/OIDC-authed account — never reassign auth_service
+	// implicitly).
+	if dbUser.AuthService == model.UserAuthServiceGitlab &&
+		dbUser.Email != "" &&
+		dbUser.Email == oauthUser.Email {
+		return true
+	}
+	return false
 }
